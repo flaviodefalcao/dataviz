@@ -13,8 +13,10 @@ main{padding:0 16px 80px}
 .sm h1{font:400 44px/1.1 "Literata",Georgia,serif;margin:10px 0 12px;letter-spacing:-.01em}
 .sm-l{color:var(--muted);font-size:16px;margin:0 0 18px}
 .sm-i{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-bottom:20px}
-.sm-i a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
-.sm-i a:hover{border-color:var(--ink)}
+.sm-i button{background:none;border:0;padding:2px 0;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.sm-i button:hover{color:var(--muted)}
+.sm-up{margin-left:auto;background:none;border:0;font:12px var(--mono);color:var(--muted);cursor:pointer}
+.sm-up:hover{color:var(--ink)}
 #ens-q{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:15px "Literata",Georgia,serif;padding:8px 0;outline:none}
 #ens-q:focus{border-color:var(--ink)}
 .sm-sec{padding-top:44px;scroll-margin-top:60px}
@@ -49,17 +51,17 @@ function renderEnsaios(){
   const secs = Object.entries(AX).map(([k,a],i) => {
     const list = ENS.filter(e => e.ax===k && hit(e)).sort((x,y) => y.dt.localeCompare(x.dt));
     if (!list.length) return "";
-    return `<section class="sm-sec" id="ax-${k}"><h2><span>${roman[i]}</span>${esc(a[0])}</h2><p class="sm-d">${esc(a[2])}</p><ol>${list.map(e => { n++;
+    return `<section class="sm-sec" id="ax-${k}"><h2><span>${roman[i]}</span>${esc(a[0])}<button type="button" class="sm-up" data-jump="top" aria-label="Voltar ao índice">↑ índice</button></h2><p class="sm-d">${esc(a[2])}</p><ol>${list.map(e => { n++;
       return `<li><a href="${esc(e.u)}" target="_blank" rel="noopener" title="${esc(e.d)}"><span class="sm-t">${esc(e.t)}</span><span class="sm-dots"></span><span class="sm-y">${esc(e.yl.replace("c. ","c."))}</span></a><span class="sm-a">${esc(e.a ? e.a + ", " + e.pub : e.pub)}${e.lang==="pt"?" · pt":""}</span></li>`; }).join("")}</ol></section>`; }).join("");
   $("#view-ensaios").innerHTML = `<div class="sm">
     <header class="sm-h"><p class="sm-k">Biblioteca</p><h1>Ensaios do presente</h1>
       <p class="sm-l">${ENS.length} textos abertos, de 2023 a 2026, sobre emoções, a vida comum, a IA e os lugares onde vivemos.</p>
-      <nav class="sm-i">${Object.entries(AX).map(([k,a],i)=>`<a href="#ax-${k}" data-jump="${k}">${roman[i]}. ${esc(a[0])}</a>`).join("")}</nav>
+      <nav class="sm-i">${Object.entries(AX).map(([k,a],i)=>`<button type="button" data-jump="${k}">${roman[i]}. ${esc(a[0])}</button>`).join("")}</nav>
       <input type="search" id="ens-q" placeholder="Procurar título ou autor" value="${esc(EF.q)}" aria-label="Procurar"></header>
     ${secs || `<p class="sm-l">Nada encontrado.</p>`}
     <footer class="sm-f">Títulos com links abertos (sem paywall). Passe o mouse num título para ler a descrição. Datas com “c.” são aproximadas. Guardian, New Yorker, Atlantic, NYT e sites do UOL ficaram de fora por bloqueio ou paywall.</footer></div>`;
 }
-$("#view-ensaios").addEventListener("click", ev => { const j = ev.target.closest("[data-jump]"); if (j) { ev.preventDefault(); document.getElementById("ax-"+j.dataset.jump)?.scrollIntoView({behavior:"smooth"}); } });
+$("#view-ensaios").addEventListener("click", ev => { const j = ev.target.closest("[data-jump]"); if (j) { ev.preventDefault(); const el = j.dataset.jump==="top" ? document.querySelector(".sm-h") : document.getElementById("ax-"+j.dataset.jump); if (el) { const y = el.getBoundingClientRect().top + window.scrollY - 16; window.scrollTo({top:y, behavior:"smooth"}); (document.scrollingElement||document.documentElement).scrollTop = y; } } });
 $("#view-ensaios").addEventListener("input", ev => { if (ev.target.id === "ens-q") { EF.q = ev.target.value; clearTimeout(EF._t); EF._t = setTimeout(() => { saveEF(); renderEnsaios(); const i = $("#ens-q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); } });
 
 renderEnsaios();
