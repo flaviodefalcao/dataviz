@@ -12,12 +12,10 @@ function ensFiltered(){
 }
 function ensRow(e){
   const n = note(e.id), read = n.status==="lido";
-  return `<li class="r ${read?"read":""}" data-ens="${e.id}">
-    <button class="check" data-ea="toggle" aria-pressed="${read}" aria-label="${read?"Desmarcar como lido":"Marcar como lido"}">${CHECK}</button>
-    <div style="min-width:0"><h3><a href="${esc(e.u)}" target="_blank" rel="noopener">${esc(e.t)}</a></h3>
-      <div class="meta"><span>${e.a?esc(e.a)+" · ":""}${esc(e.pub)} · ${esc(e.yl)}</span><span class="tag lens" style="--mc:${AX[e.ax][1]}">${esc(AX[e.ax][0])}</span><span class="tag">${KIND[e.k]||""}</span><span class="tag">${e.lang.toUpperCase()}</span></div>
-      <p class="desc">${esc(e.d)}</p></div>
-    <div class="r-act"><button class="btn ${n.want?"on":""}" data-ea="want">${n.want?"Na lista":"Quero ler"}</button></div></li>`;
+  return `<li class="toc ${read?"read":""}" data-ens="${e.id}">
+    <button class="tk" data-ea="toggle" aria-pressed="${read}" aria-label="${read?"Desmarcar como lido":"Marcar como lido"}">${read?"✓":""}</button>
+    <a href="${esc(e.u)}" target="_blank" rel="noopener" title="${esc(e.d)}"><span class="tt">${esc(e.t)}</span><span class="tm">${e.a?esc(e.a)+" · ":""}${esc(e.pub)} · ${esc(e.yl)}${e.lang==="pt"?" · PT":""}</span></a>
+    <button class="tw ${n.want?"on":""}" data-ea="want" aria-pressed="${!!n.want}" aria-label="Quero ler" title="${n.want?"Na lista":"Quero ler"}">${n.want?"★":"☆"}</button></li>`;
 }
 function renderEnsaios(){
   const read = ENS.filter(e => note(e.id).status==="lido").length, want = ENS.filter(e => note(e.id).want).length;
@@ -40,7 +38,7 @@ function renderEnsaios(){
       <button class="btn" data-esurp>Surpreenda-me</button>
     </div>
     <p class="ens-count">${list.length} ${list.length===1?"texto":"textos"}</p>
-    ${list.length ? `<ol class="readings" style="--mc:${EF.ax?AX[EF.ax][1]:"var(--accent)"}">${list.slice(0,EF.lim).map(ensRow).join("")}</ol>` : `<div class="empty" style="margin-top:14px"><b>Nada encontrado</b>Tente outro filtro.</div>`}
+    ${list.length ? `<ol class="toc-list">${list.slice(0,EF.lim).map(ensRow).join("")}</ol>` : `<div class="empty" style="margin-top:14px"><b>Nada encontrado</b>Tente outro filtro.</div>`}
     ${list.length>EF.lim?`<div class="actions"><button class="btn" data-emore>Mostrar mais (${list.length-EF.lim})</button></div>`:""}
     <section class="method" style="margin-top:40px"><section><div><span class="eyebrow">Curadoria</span><h2>Como esta lista foi feita</h2></div><div class="txt">
       <p>Textos publicados de 2023 a 2026, só abertos, escolhidos a partir das suas respostas: emoções e vida interior, experiências comuns, fenômenos atuais, IA vivida e seus bastidores, sociedade e lugares. Ficaram de fora política, autoajuda e textos científicos.</p>

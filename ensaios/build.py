@@ -23,6 +23,16 @@ body.is-ens #next, body.is-ens #track, body.is-ens .tabbar{display:none}
 .ens-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .ens-tools select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);max-width:100%}
 .r-act.two{display:flex;flex-direction:column;gap:6px}
+.toc-list{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+.toc{display:grid;grid-template-columns:20px minmax(0,1fr) 24px;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line)}
+.toc a{color:var(--ink);text-decoration:none;min-width:0}
+.toc a:hover .tt{text-decoration:underline;text-decoration-thickness:1px}
+.toc .tt{font-weight:600;font-size:15px}
+.toc .tm{color:var(--muted);font-size:13px;margin-left:8px}
+.toc.read .tt{color:var(--muted);font-weight:500}
+.tk,.tw{background:none;border:0;padding:0;color:var(--muted);font-size:14px;line-height:1}
+.tk{width:16px;height:16px;border:1.5px solid var(--line);border-radius:4px;font-size:11px;display:grid;place-items:center;color:var(--ink)}
+.tw.on{color:var(--warn)}
 .ens-count{color:var(--muted);font-size:14px;margin:6px 0 0}
 </style>'''
 rep('@media (prefers-reduced-motion:reduce)','@media (prefers-reduced-motion:reduce)')
