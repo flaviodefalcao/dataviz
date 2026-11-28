@@ -14,7 +14,13 @@ def rep(old,new):
     global B
     assert B.count(old)==1,old[:60]; B=B.replace(old,new)
 CSS='''
-body.is-ens #next, body.is-ens #track, body.is-ens .tabbar{display:none}
+body.is-ens #next, body.is-ens #track, body.is-ens .tabbar, body.is-ens .kpis, body.is-ens .rhythm, body.is-ens #lede, body.is-ens #banner{display:none!important}
+body.is-ens .hero{padding-block:18px 16px}
+body.is-ens .hero h1{font-size:28px;margin:4px 0 0;letter-spacing:-.02em}
+body.is-ens main.wrap{padding-top:14px}
+body.is-ens .ens-chips{margin:0 0 10px;gap:6px}
+body.is-ens .ens-chips button{padding:4px 10px;font-size:12.5px}
+body.is-ens .ens-tools select,body.is-ens .search input{padding:6px 10px 6px 34px;font-size:13.5px}
 .ens-chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 .ens-chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-weight:600;font-size:13.5px;display:inline-flex;gap:7px;align-items:center}
 .ens-chips button i{width:9px;height:9px;border-radius:50%;background:var(--mc)}
@@ -24,10 +30,10 @@ body.is-ens #next, body.is-ens #track, body.is-ens .tabbar{display:none}
 .ens-tools select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);max-width:100%}
 .r-act.two{display:flex;flex-direction:column;gap:6px}
 .toc-list{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
-.toc{display:grid;grid-template-columns:20px minmax(0,1fr) 24px;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line)}
+.toc{display:grid;grid-template-columns:20px minmax(0,1fr) 24px;gap:10px;align-items:baseline;padding:4px 2px;border-bottom:1px solid var(--line)}
 .toc a{color:var(--ink);text-decoration:none;min-width:0}
 .toc a:hover .tt{text-decoration:underline;text-decoration-thickness:1px}
-.toc .tt{font-weight:600;font-size:15px}
+.toc .tt{font-weight:500;font-size:14.5px}
 .toc .tm{color:var(--muted);font-size:13px;margin-left:8px}
 .toc.read .tt{color:var(--muted);font-weight:500}
 .tk,.tw{background:none;border:0;padding:0;color:var(--muted);font-size:14px;line-height:1}
