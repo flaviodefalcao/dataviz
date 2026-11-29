@@ -20,6 +20,34 @@ const hls = id => S["hl-"+id]?.list || [];
 const setM = (id, patch) => store && store.save("m-"+id, {...M(id), ...patch});
 function localStore(){ try { Object.assign(S, JSON.parse(localStorage.getItem("lt-store")||"{}")); } catch(e){}
   return { save(id, d){ if (d===null) delete S[id]; else S[id]=d; try { localStorage.setItem("lt-store", JSON.stringify(S)); } catch(e){ toast("Sem espaço no navegador para guardar mais textos."); } render(); return Promise.resolve(); } }; }
+function idbStore(){
+  return new Promise(res => {
+    let db; const rq = indexedDB.open("leituras", 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore("kv");
+    rq.onerror = () => res(localStore());
+    rq.onsuccess = () => { db = rq.result;
+      try { const old = JSON.parse(localStorage.getItem("lt-store")||"{}"); const tx0 = db.transaction("kv","readwrite"); Object.entries(old).forEach(([k,v]) => tx0.objectStore("kv").put(v,k)); localStorage.removeItem("lt-store"); } catch(e){}
+      const tx = db.transaction("kv"), os = tx.objectStore("kv"), c = os.openCursor();
+      c.onsuccess = () => { const cur = c.result; if (cur) { S[cur.key] = cur.value; cur.continue(); } };
+      tx.oncomplete = () => res({ save(id, d, quiet){ const t = db.transaction("kv","readwrite").objectStore("kv"); if (d===null) { delete S[id]; t.delete(id); } else { S[id]=d; t.put(d,id); } if (!quiet) render(); return Promise.resolve(); } });
+    };
+  });
+}
+let autoOn = false;
+async function autoDownload(){
+  if (autoOn || !window.Android) return; autoOn = true;
+  const WEEK = 7*864e5, now = Date.now();
+  const todo = ITEMS.filter(i => !txt(i.id) && !(S["f-"+i.id] && now - S["f-"+i.id].at < WEEK));
+  let ok = 0, n = 0;
+  for (const it of todo) { n++; $("#sync").textContent = `Baixando textos: ${n} de ${todo.length}`; const dl = $("#dlst"); if (dl) dl.textContent = $("#sync").textContent;
+    if (rd && rd.id === it.id) continue;
+    try { const b = await fetchText(it.u); await store.save("txt-"+it.id, {blocks:b, at:Date.now()}, true); ok++; }
+    catch(e){ await store.save("f-"+it.id, {at:Date.now()}, true); }
+    if (n % 15 === 0 && !rd) render(); }
+  const total = ITEMS.filter(i => txt(i.id)).length, miss = ITEMS.length - total;
+  $("#sync").textContent = `${total} textos salvos no aparelho` + (miss ? ` · ${miss} sem acesso (paywall ou login)` : "");
+  autoOn = false; if (!rd) render();
+}
 async function initStore(){
   let timer;
   try {
@@ -85,7 +113,7 @@ function render(){
     } else if (f.startsWith("ax:")) { const a = AX[f.slice(3)]; title = a[0]; html = `<p class="intro">${esc(a[1])}</p>` + ITEMS.filter(i=>i.f===f && matchQ(i)).sort((x,y)=>y.dt.localeCompare(x.dt)).map(i=>itemHTML(i)).join("");
     } else { const c = CUR.find(x=>"c:"+x.key===f); title = c.title; html = `<p class="intro">${esc(c.q)}</p>` + c.mods.map((m,mi) => { const l = ITEMS.filter(i=>i.courses?.includes(c.key) && i.mod===mi && matchQ(i)); return l.length ? `<div class="grp">${["I","II","III","IV","V","VI","VII","VIII"][mi]||mi+1} · ${esc(m.t)}</div>`+l.map(i=>itemHTML(i)).join("") : ""; }).join(""); }
   }
-  if (V.v==="pasta") html = chips + html; $("#ttl").textContent = title; $("#bulk").hidden = !bulk || !browserOK; L.innerHTML = html;
+  if (V.v==="pasta") html = chips + html; $("#ttl").textContent = title; if (window.Android && V.v!=="gr") L.insertAdjacentHTML("afterbegin", `<p class="intro" id="dlst">${esc($("#sync").textContent)}</p>`); $("#bulk").hidden = !bulk || !browserOK; L.innerHTML = html;
 }
 function renderTrilhas(t){
   const seen = id => !!(M(id).o || M(id).a);
@@ -221,4 +249,4 @@ window.appBack = () => { if (!$("#hnote").hidden) { $("#hnote").hidden = true; r
 if (window.Android) { browserOK = true; document.documentElement.classList.add("android"); }
 render();
 if (!window.Android && window.claude?.use) { initStore(); claude.use("mcp").then(m => { mcp = m; if (!m) return; m.listTools(BROWSER).then(r => { browserOK = (r.servers||[]).some(s => s.server===BROWSER); render(); }).catch(()=>{}); }); }
-else { store = localStore(); $("#sync").textContent = (window.Android ? "Salvo neste aparelho" : "Salvo só neste navegador"); render(); }
+else { (window.indexedDB ? idbStore() : Promise.resolve(localStore())).then(st => { store = st; $("#sync").textContent = window.Android ? "Salvo neste aparelho" : "Salvo só neste navegador"; render(); if (window.Android) setTimeout(autoDownload, 1500); }); }
