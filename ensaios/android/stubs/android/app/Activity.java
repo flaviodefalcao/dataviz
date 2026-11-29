@@ -1,0 +1,1 @@
+package android.app; public class Activity extends android.content.Context { protected void onCreate(android.os.Bundle b){} public void setContentView(android.view.View v){} public void onBackPressed(){} public boolean requestWindowFeature(int f){return false;} public void startActivity(android.content.Intent i){} public android.view.Window getWindow(){return null;} }

@@ -163,7 +163,7 @@ async function initStore(){
       $("#sync").textContent = "Sincronizado com sua conta"; return;
     }
   } catch(e){}
-  clearTimeout(timer); store = localStore(); $("#sync").textContent = "Salvo só neste navegador"; render();
+  clearTimeout(timer); store = localStore(); $("#sync").textContent = (window.Android ? "Salvo neste aparelho" : "Salvo só neste navegador"); render();
 }
 function toast(m){ document.querySelectorAll(".toast").forEach(t=>t.remove()); const t=document.createElement("div"); t.className="toast"; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),2800); }
 // ---------- navegação ----------
@@ -271,11 +271,11 @@ function drawReader(){
   const head = `<p class="k">${esc(host(it.u))}<\/p><h1>${esc(it.t)}<\/h1><p class="by">${esc(it.by||"")}${it.yr?" · "+esc(it.yr):""}<\/p>`;
   let body;
   if (b) body = `<div class="rb">${b.map((x,i)=>`<${x.t==="h"?"h2":"p"} data-i="${i}">${markBlock(x.x,i)}<\/${x.t==="h"?"h2":"p"}>`).join("")}<\/div>`;
-  else body = `<div class="load"><p id="r-st" style="color:var(--rmut)">${browserOK ? "Trazendo o texto pelo navegador do app Claude…" : "Este texto ainda não está guardado aqui."}<\/p>
+  else body = `<div class="load"><p id="r-st" style="color:var(--rmut)">${browserOK ? (window.Android ? "Baixando o texto…" : "Trazendo o texto pelo navegador do app Claude…") : "Este texto ainda não está guardado aqui."}<\/p>
     <ol><li><a href="${esc(it.u)}" target="_blank" rel="noopener">Abra o original<\/a>, selecione tudo e copie.<\/li><li>Cole abaixo. O texto fica guardado na sua conta.<\/li><\/ol>
     <textarea id="r-in" placeholder="Cole aqui o texto do artigo"><\/textarea><button class="pbtn" data-r="go">Guardar e ler<\/button><\/div>`;
   $("#ra").innerHTML = head + body + endHTML();
-  if (!b && browserOK && mcp) fetchText(it.u).then(bl => { if (rd?.id!==id) return; store.save("txt-"+id, {blocks:bl, at:Date.now()}); drawReader(); })
+  if (!b && browserOK && (mcp || window.Android)) fetchText(it.u).then(bl => { if (rd?.id!==id) return; store.save("txt-"+id, {blocks:bl, at:Date.now()}); drawReader(); })
     .catch(e => { if (rd?.id!==id) return; const s = $("#r-st"); if (s) s.textContent = e?.code==="short" ? "A página veio com pouco texto (paywall ou login?). Copie e cole abaixo." : "Não deu para trazer o texto sozinho. Copie e cole abaixo."; });
 }
 function endHTML(){
@@ -311,7 +311,7 @@ function selInfo(){ const s = getSelection(); if (!s.rangeCount || s.isCollapsed
   const s0 = pre.toString().length, text = rg.toString(); if (text.trim().length < 3) return null; return {i:+blk.dataset.i, s:s0, e:s0+text.length, text, rect:rg.getBoundingClientRect()}; }
 function hideSel(){ $("#selbar").hidden = true; sel = null; }
 document.addEventListener("selectionchange", () => { if (!rd) return; const inf = selInfo(); if (!inf) { setTimeout(() => { if (!selInfo()) hideSel(); }, 150); return; } sel = inf; const b = $("#selbar"); b.hidden = false;
-  b.style.top = Math.max(8, inf.rect.top - 46) + "px"; b.style.left = Math.max(8, Math.min(innerWidth-170, inf.rect.left + inf.rect.width/2 - 80)) + "px"; });
+  if (matchMedia("(pointer:coarse)").matches) { b.style.top = ""; b.style.bottom = "24px"; b.style.left = (innerWidth/2 - 95) + "px"; return; } b.style.bottom = ""; b.style.top = Math.max(8, inf.rect.top - 46) + "px"; b.style.left = Math.max(8, Math.min(innerWidth-170, inf.rect.left + inf.rect.width/2 - 80)) + "px"; });
 function addHl(withNote){ if (!sel) return; const inf = sel; const list = hls(rd.id).filter(h => h.i!==inf.i || h.e<=inf.s || h.s>=inf.e); const at = Date.now();
   list.push({i:inf.i, s:inf.s, e:inf.e, text:inf.text, at}); store.save("hl-"+rd.id, {list}); getSelection().removeAllRanges(); hideSel(); drawReader();
   if (withNote) { const mk = document.querySelector(`#rd mark[data-h="${at}"]`); if (mk) openNote(at, mk.getBoundingClientRect()); } }
@@ -328,7 +328,16 @@ function resultText(res){ if (!res) return ""; const p = res.payload; if (typeof
   if (p && typeof p==="object") for (const k of ["text","pageText","page_text","content","markdown"]) if (typeof p[k]==="string") return p[k];
   return (res.content||[]).filter(b=>b&&b.type==="text").map(b=>b.text).join("\n\n"); }
 const BROWSER = "host:claude_browser";
-async function fetchText(u){ const ask = (tool, input) => mcp.callTool(BROWSER, tool, input, {cache:false});
+function extractHTML(html){
+  const d = new DOMParser().parseFromString(html, "text/html");
+  d.querySelectorAll("script,style,noscript,nav,header,footer,aside,form,figure,iframe,svg,button,[role=navigation],[aria-hidden=true]").forEach(e=>e.remove());
+  let best = d.querySelector("article") || d.body, bs = 0;
+  d.querySelectorAll("article,main,section,div").forEach(e => { const sc = [...e.querySelectorAll(":scope > p, :scope > div > p")].reduce((a,p)=>a+p.textContent.length,0); if (sc > bs) { bs = sc; best = e; } });
+  const out = []; best.querySelectorAll("p,h2,h3,blockquote,li").forEach(e => { const x = clean(e.textContent); if (x.length < 2 || e.closest("li") && e.tagName!=="LI") return; if (e.tagName==="P" && e.closest("blockquote")) return; out.push({t:/^H/.test(e.tagName)?"h":"p", x}); });
+  return out;
+}
+async function fetchText(u){
+  if (window.Android) { const html = await new Promise(r => setTimeout(() => r(window.Android.fetch(u)), 30)); const b = html ? extractHTML(html) : []; if (b.reduce((a,x)=>a+x.x.split(/\s+/).length,0) < 250) throw {code:"short"}; return b; } const ask = (tool, input) => mcp.callTool(BROWSER, tool, input, {cache:false});
   const nav = await ask("navigate", {url:u}); const m = /tab[\s_-]*(?:id)?\D{0,4}(\d+)/i.exec(resultText(nav)); let res;
   try { res = await ask("get_page_text", m ? {tabId:+m[1]} : {}); } catch(e){ if (e?.code!=="tool_error" || !m) throw e; res = await ask("get_page_text", {}); }
   const b = splitPlain(resultText(res)); if (b.reduce((a,x)=>a+x.x.split(/\s+/).length,0) < 250) throw {code:"short"}; return b; }
@@ -338,7 +347,9 @@ async function bulkSave(){ if (bulking) return; bulking = true;
   for (const id of ids) { i++; $("#bulk").textContent = `Baixando ${i}/${ids.length}…`; try { const b = await fetchText(BYID[id].u); await store.save("txt-"+id, {blocks:b, at:Date.now()}); ok++; } catch(e){ if (["cancelled","not_in_manifest","server_not_connected"].includes(e?.code)) break; } }
   bulking = false; $("#bulk").textContent = "Baixar textos desta lista"; toast(`${ok} textos guardados para ler offline e grifar.`); }
 // ---------- início ----------
+window.appBack = () => { if (!$("#hnote").hidden) { $("#hnote").hidden = true; return true; } if (!$("#pop").hidden) { $("#pop").hidden = true; return true; } if (rd) { closeReader(); return true; } if (V.v!=="ler") { go({v:"ler"}); return true; } return false; };
+if (window.Android) { browserOK = true; document.documentElement.classList.add("android"); }
 render();
-if (window.claude?.use) { initStore(); claude.use("mcp").then(m => { mcp = m; if (!m) return; m.listTools(BROWSER).then(r => { browserOK = (r.servers||[]).some(s => s.server===BROWSER); render(); }).catch(()=>{}); }); }
-else { store = localStore(); $("#sync").textContent = "Salvo só neste navegador"; render(); }
+if (!window.Android && window.claude?.use) { initStore(); claude.use("mcp").then(m => { mcp = m; if (!m) return; m.listTools(BROWSER).then(r => { browserOK = (r.servers||[]).some(s => s.server===BROWSER); render(); }).catch(()=>{}); }); }
+else { store = localStore(); $("#sync").textContent = (window.Android ? "Salvo neste aparelho" : "Salvo só neste navegador"); render(); }
 </script>

@@ -1,0 +1,47 @@
+package br.leituras;
+import android.app.Activity; import android.os.Bundle; import android.webkit.*; import android.content.Intent; import android.net.Uri;
+import java.io.*; import java.net.*;
+public class Main extends Activity {
+  private WebView web;
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b); requestWindowFeature(1);
+    web = new WebView(this);
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); s.setAllowFileAccess(true); s.setTextZoom(100);
+    web.addJavascriptInterface(new Bridge(), "Android");
+    web.setWebChromeClient(new WebChromeClient());
+    web.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        Uri u = r.getUrl(); String sc = u.getScheme();
+        if ("http".equals(sc) || "https".equals(sc)) { try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) {} return true; }
+        return false;
+      }
+    });
+    setContentView(web);
+    web.loadUrl("file:///android_asset/index.html");
+  }
+  @Override public void onBackPressed() {
+    web.evaluateJavascript("window.appBack ? window.appBack() : false", new ValueCallback<String>() {
+      public void onReceiveValue(String v) { if (!"true".equals(v)) Main.super.onBackPressed(); }
+    });
+  }
+  public class Bridge {
+    @JavascriptInterface public String fetch(String url) {
+      try {
+        String cur = url;
+        for (int i = 0; i < 6; i++) {
+          HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
+          c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(20000);
+          c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Mobile Safari/537.36");
+          int code = c.getResponseCode();
+          if (code >= 300 && code < 400) { cur = new URL(new URL(cur), c.getHeaderField("Location")).toString(); continue; }
+          InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+          ByteArrayOutputStream out = new ByteArrayOutputStream(); byte[] buf = new byte[16384]; int n;
+          while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+          return code >= 400 ? "" : out.toString("UTF-8");
+        }
+      } catch (Exception e) {}
+      return "";
+    }
+  }
+}
