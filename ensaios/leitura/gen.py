@@ -22,7 +22,7 @@ html=f'''<title>Leituras</title>
    <label>Margens</label><div class="row"><button data-rs="w:560">Estreita</button><button data-rs="w:640">Normal</button><button data-rs="w:760">Larga</button></div>
   </div></div>
  <div id="rs"><article class="ra" id="ra"></article></div></div>
-<div id="player" hidden></div>
+<div id="player" hidden></div><div id="vmenu" hidden></div>
 <div id="selbar" hidden><button id="s-hl">Grifar</button><button id="s-nt">Grifar e anotar</button></div>
 <div id="hnote" hidden><textarea id="hn-t" placeholder="Sua nota sobre este trecho"></textarea><div class="row"><button class="del" id="hn-del">Apagar grifo</button><button id="hn-save">Salvar</button></div></div>
 <script type="application/json" id="ens-data">{D('../ensaios.json')}</script>

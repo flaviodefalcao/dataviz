@@ -251,6 +251,17 @@ async function bulkSave(){ if (bulking) return; bulking = true;
 // ---------- ouvir ----------
 const P = {id:null, b:null, i:0, on:false, rate:1, gen:0};
 try { P.rate = +localStorage.getItem("lt-rate") || 1; } catch(e){}
+let CTTS = null; const VO = {}; try { Object.assign(VO, JSON.parse(localStorage.getItem("lt-voice")||"{}")); } catch(e){}
+const lk = l => l.slice(0,2);
+function voices(l){
+  const k = lk(l);
+  if (window.Android?.voices) { let v = []; try { v = JSON.parse(window.Android.voices()); } catch(e){}
+    return v.filter(x => lk(x.l)===k).map(x => ({id:x.n, label:`${x.l.toUpperCase()} · ${x.net?"online":"no aparelho"} · ${x.q>=400?"alta qualidade":x.q>=300?"normal":"básica"} · ${x.n.replace(/^[a-z]{2}-[a-z]{2}-x-/i,"").replace(/-(local|network)$/,"")}`, s:(x.q||0)+(x.net?60:0)+(/network/.test(x.n)?20:0)})).sort((a,b)=>b.s-a.s); }
+  if (CTTS) return [["buttery","Calorosa"],["airy","Leve"],["glassy","Clara"],["rounded","Grave"]].map(([id,n],i) => ({id, label:"Voz Claude · "+n, s:10-i}));
+  if (!window.speechSynthesis) return [];
+  return speechSynthesis.getVoices().filter(v => lk(v.lang.toLowerCase())===k).map(v => ({id:v.name, label:`${v.name} (${v.lang})`, s:(/natural|neural/i.test(v.name)?100:0)+(/online|premium|enhanced/i.test(v.name)?50:0)+(/google/i.test(v.name)?30:0)+(/br/i.test(v.lang)&&k==="pt"?5:0)})).sort((a,b)=>b.s-a.s);
+}
+const pickVoice = l => { const vs = voices(l); const k = lk(l); return vs.find(v=>v.id===VO[k])?.id || vs[0]?.id || ""; };
 const isPT = t => /\b(que|não|uma|para|com|é|os|das)\b/i.test(t.slice(0,600));
 async function ttsPlay(id){
   ttsStop(true); const it = BYID[id]; let b = txt(id);
@@ -262,35 +273,47 @@ async function ttsPlay(id){
 }
 function speakCur(){
   const g = ++P.gen, t = P.b[P.i].x; markSpeaking();
+  if (window.Android?.speakV) { window.Android.speakV(t, P.lang, P.rate, pickVoice(P.lang)); return; }
   if (window.Android?.speak) { window.Android.speak(t, P.lang, P.rate); return; }
+  if (CTTS) { CTTS.speak(t, {voice: pickVoice(P.lang) || "buttery", rate: Math.max(.7, Math.min(1.5, P.rate)), language: P.lang==="pt-BR" ? "pt-BR" : "en"}).then(() => { if (g===P.gen) window.ttsDone(); })
+      .catch(e => { if (g!==P.gen) return; if (["unavailable","not_granted"].includes(e?.code)) { CTTS = null; speakCur(); } else { P.on = false; drawPlayer(); render(); } }); return; }
   if (!window.speechSynthesis) { toast("Seu navegador não lê textos em voz alta."); ttsStop(); return; }
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = P.lang; u.rate = P.rate;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = P.lang; u.rate = P.rate; const vn = pickVoice(P.lang), vv = speechSynthesis.getVoices().find(v=>v.name===vn); if (vv) u.voice = vv;
   u.onend = () => { if (g===P.gen) window.ttsDone(); }; speechSynthesis.speak(u);
 }
 window.ttsDone = () => { if (!P.on) return; P.i++; if (P.i >= P.b.length) { setM(P.id, {ti:0}); toast("Fim do texto."); ttsStop(); return; } if (P.i % 5 === 0) setM(P.id, {ti:P.i}); speakCur(); drawPlayer(); };
-function halt(){ P.gen++; if (window.Android?.stopSpeak) window.Android.stopSpeak(); else if (window.speechSynthesis) speechSynthesis.cancel(); }
+function halt(){ P.gen++; if (CTTS) CTTS.stop().catch(()=>{}); if (window.Android?.stopSpeak) window.Android.stopSpeak(); else if (window.speechSynthesis) speechSynthesis.cancel(); }
 function ttsPause(){ if (!P.id) return; P.on = false; halt(); setM(P.id, {ti:P.i}); drawPlayer(); render(); }
 function ttsResume(){ if (!P.id) return; P.on = true; speakCur(); drawPlayer(); render(); }
 function ttsStop(quiet){ if (P.id && !quiet) setM(P.id, {ti:P.i}); halt(); P.on = false; P.id = null; markSpeaking(); drawPlayer(); if (!quiet) render(); }
 function ttsSkip(d){ if (!P.id) return; halt(); P.i = Math.max(0, Math.min(P.b.length-1, P.i+d)); if (P.on) speakCur(); else markSpeaking(); drawPlayer(); }
 function markSpeaking(){ document.querySelectorAll("#rd .speaking").forEach(e=>e.classList.remove("speaking"));
   if (rd && P.id===rd.id) { const e = document.querySelector(`#rd [data-i="${P.i}"]`); if (e) { e.classList.add("speaking"); if (P.on) e.scrollIntoView({block:"center", behavior:"smooth"}); } } }
-function drawPlayer(){ drawReaderIcons(); const el = $("#player"); if (!P.id) { el.hidden = true; document.body.classList.remove("has-player"); return; }
+function drawVoices(k){ const vs = voices(k==="pt"?"pt-BR":"en-US"), cur = pickVoice(k==="pt"?"pt-BR":"en-US");
+  $("#vmenu").innerHTML = `<div class="vtabs"><button data-pl="vl" data-l="pt" aria-pressed="${k==="pt"}">Português</button><button data-pl="vl" data-l="en" aria-pressed="${k==="en"}">Inglês</button></div>
+   ${vs.length ? vs.map((v,i) => `<button class="vopt" data-pl="vset" data-l="${k}" data-v="${esc(v.id)}" aria-pressed="${v.id===cur}">${esc(v.label)}${i===0?' <em>recomendada</em>':""}</button>`).join("") : `<p class="vnone">Nenhuma voz em ${k==="pt"?"português":"inglês"} neste aparelho. No Android, instale em Configurações › Acessibilidade › Conversão de texto em voz › Google › Instalar dados de voz.</p>`}
+   <p class="vnone">${window.Android ? "Vozes “online” do Google são as mais naturais e gratuitas; precisam de internet." : CTTS ? "Vozes do Claude, naturais e gratuitas aqui." : "No Microsoft Edge aparecem vozes “Natural” gratuitas, as mais humanas."}</p>`; }
+function drawPlayer(){ drawReaderIcons(); if (!P.id) $("#vmenu").hidden = true; const el = $("#player"); if (!P.id) { el.hidden = true; document.body.classList.remove("has-player"); return; }
   el.hidden = false; document.body.classList.add("has-player"); const it = BYID[P.id];
   el.innerHTML = `<div class="pl-bar"><i style="width:${Math.round(100*(P.i+1)/P.b.length)}%"></i></div>
    <button class="pl-t" data-pl="open"><b>${esc(it.t)}</b><span>${esc(host(it.u))} · ${P.i+1}/${P.b.length}</span></button>
    <button class="ic" data-pl="back" aria-label="Parágrafo anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6.5v11L3.5 12zM20 6.5v11L12.5 12z"/></svg></button>
    <button class="ic big" data-pl="toggle" aria-label="${P.on?"Pausar":"Ouvir"}">${P.on?IC.pa:IC.pl}</button>
    <button class="ic" data-pl="fwd" aria-label="Próximo parágrafo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6.5v11l7.5-5.5zM4 6.5v11L11.5 12z"/></svg></button>
-   <button class="rate" data-pl="rate">${P.rate}×</button>
+   <button class="rate" data-pl="rate">${P.rate}×</button><button class="rate" data-pl="voice" aria-label="Escolher voz">Voz</button>
    <button class="ic" data-pl="x" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`; }
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-pl]"); if (!b) return; const a = b.dataset.pl;
   if (a==="toggle") P.on ? ttsPause() : ttsResume(); if (a==="back") ttsSkip(-1); if (a==="fwd") ttsSkip(1); if (a==="x") ttsStop();
   if (a==="open") openReader(P.id);
   if (a==="rate") { const R = [1,1.25,1.5,1.75,0.85]; P.rate = R[(R.indexOf(P.rate)+1)%R.length]; try { localStorage.setItem("lt-rate", P.rate); } catch(e){} if (P.on) { halt(); speakCur(); } drawPlayer(); }
+  if (a==="voice") { const m = $("#vmenu"); if (!m.hidden) { m.hidden = true; return; } drawVoices(lk(P.lang)); m.hidden = false; return; }
+  if (a==="vl") { drawVoices(b.dataset.l); return; }
+  if (a==="vset") { VO[b.dataset.l] = b.dataset.v; try { localStorage.setItem("lt-voice", JSON.stringify(VO)); } catch(e){} drawVoices(b.dataset.l); if (P.on && lk(P.lang)===b.dataset.l) { halt(); speakCur(); } return; }
   if (a==="here" && rd) { const blk = ev.target.closest("[data-i]"); } });
 // ---------- início ----------
 window.appBack = () => { if (!$("#hnote").hidden) { $("#hnote").hidden = true; return true; } if (!$("#pop").hidden) { $("#pop").hidden = true; return true; } if (rd) { closeReader(); return true; } if (V.v!=="ler") { go({v:"ler"}); return true; } return false; };
+if (window.speechSynthesis) speechSynthesis.getVoices();
+if (!window.Android && window.claude?.use) claude.use("tts").then(t => { CTTS = t; });
 if (window.Android) { browserOK = true; document.documentElement.classList.add("android"); }
 render();
 if (!window.Android && window.claude?.use) { initStore(); claude.use("mcp").then(m => { mcp = m; if (!m) return; m.listTools(BROWSER).then(r => { browserOK = (r.servers||[]).some(s => s.server===BROWSER); render(); }).catch(()=>{}); }); }

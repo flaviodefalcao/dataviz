@@ -34,9 +34,20 @@ public class Main extends Activity {
   }
   @Override protected void onDestroy() { if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
   public class Bridge {
-    @JavascriptInterface public void speak(String text, String lang, float rate) {
+    @JavascriptInterface public String voices() {
+      StringBuilder sb = new StringBuilder("[");
+      try { for (Voice v : tts.getVoices()) { Locale l = v.getLocale(); String lg = l.getLanguage();
+        if (!"pt".equals(lg) && !"en".equals(lg)) continue;
+        java.util.Set<String> f = v.getFeatures(); if (f != null && f.contains("notInstalled")) continue;
+        if (sb.length() > 1) sb.append(",");
+        sb.append("{\"n\":\"").append(v.getName()).append("\",\"l\":\"").append(lg).append("-").append(l.getCountry()).append("\",\"q\":").append(v.getQuality()).append(",\"net\":").append(v.isNetworkConnectionRequired()).append("}"); } } catch (Exception e) {}
+      return sb.append("]").toString();
+    }
+    @JavascriptInterface public void speak(String text, String lang, float rate) { speakV(text, lang, rate, ""); }
+    @JavascriptInterface public void speakV(String text, String lang, float rate, String voice) {
       if (!ttsReady) { js("window.ttsDone && setTimeout(window.ttsDone, 800)"); return; }
       tts.setLanguage("pt-BR".equals(lang) ? new Locale("pt", "BR") : Locale.US);
+      if (voice != null && voice.length() > 0) { try { for (Voice v : tts.getVoices()) if (voice.equals(v.getName())) { tts.setVoice(v); break; } } catch (Exception e) {} }
       tts.setSpeechRate(rate);
       tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "u");
     }

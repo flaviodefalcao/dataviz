@@ -51,7 +51,7 @@ P=lambda n,v:(False,n,v)
 def manifest(icon):
     app=[A("label","Leituras"),A("usesCleartextTraffic",True),A("hardwareAccelerated",True)]
     if icon: app.append(A("icon","@0x7f010000"))
-    return build(("manifest",[P("package","br.leituras"),A("versionCode",3),A("versionName","1.2")],[
+    return build(("manifest",[P("package","br.leituras"),A("versionCode",4),A("versionName","1.3")],[
       ("uses-sdk",[A("minSdkVersion",21),A("targetSdkVersion",29)],[]),
       ("uses-permission",[A("name","android.permission.INTERNET")],[]),
       ("application",app,[
