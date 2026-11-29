@@ -102,3 +102,25 @@ mark.nt{border-bottom:2px solid #f2c200}
  .bnav button svg{width:20px;height:20px}.bnav button[aria-current="true"]{color:var(--acc)}
  .acts{opacity:1}.mchips{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.mchips button{white-space:nowrap}.ra h1{font-size:26px}
 }
+
+/* estados */
+.ic.lk.on{color:#e5484d;opacity:1}.ic.lk.on svg path{fill:#e5484d}
+.ic.on svg path,.ic.on svg rect{fill:currentColor}
+.ic.pl{color:var(--ink)}.ic.pl svg{width:16px;height:16px}
+.rbar .ic.lk.on,#r-lk.on{color:#e5484d}#r-lk.on svg path{fill:#e5484d}
+.item{transition:background .15s}.item .t{letter-spacing:-.005em}
+.acts{gap:0}
+.speaking{background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:4px;box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 12%,transparent)}
+/* player */
+#player{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:20px;width:min(560px,calc(100% - 24px));display:flex;align-items:center;gap:2px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 16px 40px -14px rgba(0,0,0,.35);overflow:hidden}
+#player .pl-bar{position:absolute;left:0;right:0;top:0;height:2px;background:var(--line)}#player .pl-bar i{display:block;height:100%;background:var(--acc)}
+.pl-t{flex:1;min-width:0;background:none;border:0;text-align:left;padding:0;display:grid}
+.pl-t b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl-t span{font-size:12px;color:var(--muted)}
+#player .ic{color:var(--ink)}#player .ic.big{width:40px;height:40px;background:var(--ink);color:var(--bg);border-radius:50%}
+#player .ic.big svg{width:16px;height:16px}
+#player .rate{background:none;border:0;font:600 12px var(--mono);color:var(--muted);padding:0 6px}
+body.has-player .list{padding-bottom:160px}
+#rd ~ #player{}
+@media (max-width:760px){#player{bottom:calc(64px + env(safe-area-inset-bottom,0px))}}
+body.has-player .toast{bottom:150px}
+@media (max-width:760px){.top h1{font-size:18px}.top input{width:38vw}body.has-player .toast{bottom:190px}}

@@ -71,6 +71,8 @@ const IC = {
  a:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>',
  tr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M8 5h4a4 4 0 0 1 4 4v1M16 14v1a4 4 0 0 1-4 4H8"/></svg>',
  ex:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>',
+ pl:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z"/></svg>',
+ pa:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
  hl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20h7M14 4l6 6-9 9H5v-6z"/></svg>'};
 let V = {v:"ler", f:"", trail:"", q:""};
 try { Object.assign(V, JSON.parse(localStorage.getItem("lt-view")||"{}"), {q:""}); } catch(e){}
@@ -91,8 +93,8 @@ function itemHTML(it, extra=""){
     <a class="t" href="${esc(it.u)}" data-open>${esc(it.t)}</a>
     <div class="src">${esc(host(it.u))}${it.by?" · "+esc(it.by):""}${it.yr?" · "+esc(it.yr):""}${txt(it.id)?" · "+Math.max(1,Math.round(txt(it.id).reduce((a,b)=>a+b.x.split(/\s+/).length,0)/220))+" min":""}${nh?` · ${nh} ${nh>1?"grifos":"grifo"}`:""}</div>
     ${it.d?`<div class="ex">${esc(it.d)}</div>`:""}${p>0.02&&!m.a?`<div class="prog"><i style="width:${Math.round(p*100)}%"></i></div>`:""}</div>
-    <div class="acts"><button class="ic ${m.q&&!m.a?"on":""}" data-act="q" title="${m.q&&!m.a?"Tirar de Para ler":"Salvar em Para ler"}" aria-label="Para ler">${IC.q}</button>
-    <button class="ic ${m.lk?"on":""}" data-act="lk" title="Favoritar" aria-label="Favoritar">${IC.lk}</button>
+    <div class="acts"><button class="ic pl ${P.id===it.id&&P.on?"on":""}" data-act="pl" title="Ouvir" aria-label="Ouvir">${P.id===it.id&&P.on?IC.pa:IC.pl}</button><button class="ic ${m.q&&!m.a?"on":""}" data-act="q" title="${m.q&&!m.a?"Tirar de Para ler":"Salvar em Para ler"}" aria-label="Para ler">${IC.q}</button>
+    <button class="ic lk ${m.lk?"on":""}" data-act="lk" title="Favoritar" aria-label="Favoritar">${IC.lk}</button>
     <button class="ic ${m.a?"on":""}" data-act="a" title="${m.a?"Tirar do arquivo":"Arquivar (lido)"}" aria-label="Arquivar">${IC.a}</button></div></div>`;
 }
 const matchQ = it => !V.q || (it.t+" "+(it.by||"")+" "+(it.d||"")).toLowerCase().includes(V.q.toLowerCase());
@@ -113,7 +115,7 @@ function render(){
     } else if (f.startsWith("ax:")) { const a = AX[f.slice(3)]; title = a[0]; html = `<p class="intro">${esc(a[1])}</p>` + ITEMS.filter(i=>i.f===f && matchQ(i)).sort((x,y)=>y.dt.localeCompare(x.dt)).map(i=>itemHTML(i)).join("");
     } else { const c = CUR.find(x=>"c:"+x.key===f); title = c.title; html = `<p class="intro">${esc(c.q)}</p>` + c.mods.map((m,mi) => { const l = ITEMS.filter(i=>i.courses?.includes(c.key) && i.mod===mi && matchQ(i)); return l.length ? `<div class="grp">${["I","II","III","IV","V","VI","VII","VIII"][mi]||mi+1} · ${esc(m.t)}</div>`+l.map(i=>itemHTML(i)).join("") : ""; }).join(""); }
   }
-  if (V.v==="pasta") html = chips + html; $("#ttl").textContent = title; if (window.Android && V.v!=="gr") L.insertAdjacentHTML("afterbegin", `<p class="intro" id="dlst">${esc($("#sync").textContent)}</p>`); $("#bulk").hidden = !bulk || !browserOK; L.innerHTML = html;
+  if (V.v==="pasta") html = chips + html; $("#ttl").textContent = title; if (window.Android && V.v!=="gr") L.insertAdjacentHTML("afterbegin", `<p class="intro" id="dlst">${esc($("#sync").textContent)}</p>`); $("#bulk").hidden = !bulk || !browserOK || !!window.Android; L.innerHTML = html;
 }
 function renderTrilhas(t){
   const seen = id => !!(M(id).o || M(id).a);
@@ -139,6 +141,7 @@ document.addEventListener("click", ev => {
 });
 function act(id, a){
   const m = M(id);
+  if (a==="pl") { P.id===id ? (P.on ? ttsPause() : ttsResume()) : ttsPlay(id); return; }
   if (a==="q") { setM(id, m.q && !m.a ? {q:false} : {q:true, qat:Date.now(), a:false}); toast(m.q && !m.a ? "Saiu de Para ler." : "Salvo em Para ler."); }
   if (a==="lk") setM(id, {lk:!m.lk});
   if (a==="a") { setM(id, m.a ? {a:false} : {a:true, aat:Date.now()}); if (!m.a) toast("Arquivado."); }
@@ -165,14 +168,14 @@ function markBlock(x, i){ const hs = hls(rd.id).filter(h=>h.i===i).sort((a,b)=>a
   hs.forEach(h => { if (h.s < pos) return; out += esc(x.slice(pos,h.s)) + `<mark data-h="${h.at}" class="${h.note?"nt":""}" title="${esc(h.note||"")}">${esc(x.slice(h.s,h.e))}</mark>`; pos = h.e; }); return out + esc(x.slice(pos)); }
 function drawReader(){
   const {id, it} = rd, b = txt(id), m = M(id);
-  $("#r-lk").classList.toggle("on", !!m.lk); $("#r-a").classList.toggle("on", !!m.a);
+  drawReaderIcons();
   const head = `<p class="k">${esc(host(it.u))}</p><h1>${esc(it.t)}</h1><p class="by">${esc(it.by||"")}${it.yr?" · "+esc(it.yr):""}</p>`;
   let body;
   if (b) body = `<div class="rb">${b.map((x,i)=>`<${x.t==="h"?"h2":"p"} data-i="${i}">${markBlock(x.x,i)}</${x.t==="h"?"h2":"p"}>`).join("")}</div>`;
   else body = `<div class="load"><p id="r-st" style="color:var(--rmut)">${browserOK ? (window.Android ? "Baixando o texto…" : "Trazendo o texto pelo navegador do app Claude…") : "Este texto ainda não está guardado aqui."}</p>
     <ol><li><a href="${esc(it.u)}" target="_blank" rel="noopener">Abra o original</a>, selecione tudo e copie.</li><li>Cole abaixo. O texto fica guardado na sua conta.</li></ol>
     <textarea id="r-in" placeholder="Cole aqui o texto do artigo"></textarea><button class="pbtn" data-r="go">Guardar e ler</button></div>`;
-  $("#ra").innerHTML = head + body + endHTML();
+  $("#ra").innerHTML = head + body + endHTML(); markSpeaking();
   if (!b && browserOK && (mcp || window.Android)) fetchText(it.u).then(bl => { if (rd?.id!==id) return; store.save("txt-"+id, {blocks:bl, at:Date.now()}); drawReader(); })
     .catch(e => { if (rd?.id!==id) return; const s = $("#r-st"); if (s) s.textContent = e?.code==="short" ? "A página veio com pouco texto (paywall ou login?). Copie e cole abaixo." : "Não deu para trazer o texto sozinho. Copie e cole abaixo."; });
 }
@@ -194,10 +197,11 @@ document.addEventListener("click", ev => {
   const rs = ev.target.closest("[data-rs]"); if (rs) { const [k,v] = rs.dataset.rs.split(":"); RS[k] = isNaN(+v) ? v : +v; try { localStorage.setItem("lt-rs", JSON.stringify(RS)); } catch(e){} applyRS(); return; }
 });
 $("#r-close").onclick = closeReader;
+$("#r-pl").onclick = () => { if (P.id===rd.id) { P.on ? ttsPause() : ttsResume(); } else ttsPlay(rd.id); drawReaderIcons(); };
 $("#r-aa").onclick = () => { $("#pop").hidden = !$("#pop").hidden; };
 $("#r-lk").onclick = () => { act(rd.id,"lk"); setTimeout(drawReaderIcons,0); };
 $("#r-a").onclick = () => { const was = M(rd.id).a; act(rd.id,"a"); if (!was) closeReader(); else drawReaderIcons(); };
-function drawReaderIcons(){ if (!rd) return; $("#r-lk").classList.toggle("on", !!M(rd.id).lk); $("#r-a").classList.toggle("on", !!M(rd.id).a); }
+function drawReaderIcons(){ if (!rd) return; $("#r-pl").innerHTML = P.id===rd.id&&P.on ? IC.pa : IC.pl; $("#r-lk").classList.toggle("on", !!M(rd.id).lk); $("#r-a").classList.toggle("on", !!M(rd.id).a); }
 $("#fsm").onclick = () => { RS.s = Math.max(14, RS.s-1); applyRS(); try { localStorage.setItem("lt-rs", JSON.stringify(RS)); } catch(e){} };
 $("#fsp").onclick = () => { RS.s = Math.min(30, RS.s+1); applyRS(); try { localStorage.setItem("lt-rs", JSON.stringify(RS)); } catch(e){} };
 document.addEventListener("keydown", ev => { if (ev.key==="Escape" && rd) { if (!$("#hnote").hidden) $("#hnote").hidden = true; else if (!$("#pop").hidden) $("#pop").hidden = true; else closeReader(); } });
@@ -244,6 +248,47 @@ async function bulkSave(){ if (bulking) return; bulking = true;
   const ids = [...document.querySelectorAll("#list .item")].map(e=>e.dataset.id).filter(id => !txt(id)); let ok = 0, i = 0;
   for (const id of ids) { i++; $("#bulk").textContent = `Baixando ${i}/${ids.length}…`; try { const b = await fetchText(BYID[id].u); await store.save("txt-"+id, {blocks:b, at:Date.now()}); ok++; } catch(e){ if (["cancelled","not_in_manifest","server_not_connected"].includes(e?.code)) break; } }
   bulking = false; $("#bulk").textContent = "Baixar textos desta lista"; toast(`${ok} textos guardados para ler offline e grifar.`); }
+// ---------- ouvir ----------
+const P = {id:null, b:null, i:0, on:false, rate:1, gen:0};
+try { P.rate = +localStorage.getItem("lt-rate") || 1; } catch(e){}
+const isPT = t => /\b(que|não|uma|para|com|é|os|das)\b/i.test(t.slice(0,600));
+async function ttsPlay(id){
+  ttsStop(true); const it = BYID[id]; let b = txt(id);
+  if (!b) { if (!browserOK) { toast("Abra o texto e guarde-o primeiro para ouvir."); openReader(id); return; }
+    toast("Baixando o texto…"); try { b = await fetchText(it.u); await store.save("txt-"+id, {blocks:b, at:Date.now()}); } catch(e){ toast("Não deu para baixar este texto."); return; } }
+  Object.assign(P, {id, b, i: Math.min(M(id).ti||0, b.length-1), on:true, lang: isPT(b.map(x=>x.x).join(" ")) ? "pt-BR" : "en-US"});
+  if (P.i >= b.length-1) P.i = 0;
+  speakCur(); drawPlayer(); render();
+}
+function speakCur(){
+  const g = ++P.gen, t = P.b[P.i].x; markSpeaking();
+  if (window.Android?.speak) { window.Android.speak(t, P.lang, P.rate); return; }
+  if (!window.speechSynthesis) { toast("Seu navegador não lê textos em voz alta."); ttsStop(); return; }
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = P.lang; u.rate = P.rate;
+  u.onend = () => { if (g===P.gen) window.ttsDone(); }; speechSynthesis.speak(u);
+}
+window.ttsDone = () => { if (!P.on) return; P.i++; if (P.i >= P.b.length) { setM(P.id, {ti:0}); toast("Fim do texto."); ttsStop(); return; } if (P.i % 5 === 0) setM(P.id, {ti:P.i}); speakCur(); drawPlayer(); };
+function halt(){ P.gen++; if (window.Android?.stopSpeak) window.Android.stopSpeak(); else if (window.speechSynthesis) speechSynthesis.cancel(); }
+function ttsPause(){ if (!P.id) return; P.on = false; halt(); setM(P.id, {ti:P.i}); drawPlayer(); render(); }
+function ttsResume(){ if (!P.id) return; P.on = true; speakCur(); drawPlayer(); render(); }
+function ttsStop(quiet){ if (P.id && !quiet) setM(P.id, {ti:P.i}); halt(); P.on = false; P.id = null; markSpeaking(); drawPlayer(); if (!quiet) render(); }
+function ttsSkip(d){ if (!P.id) return; halt(); P.i = Math.max(0, Math.min(P.b.length-1, P.i+d)); if (P.on) speakCur(); else markSpeaking(); drawPlayer(); }
+function markSpeaking(){ document.querySelectorAll("#rd .speaking").forEach(e=>e.classList.remove("speaking"));
+  if (rd && P.id===rd.id) { const e = document.querySelector(`#rd [data-i="${P.i}"]`); if (e) { e.classList.add("speaking"); if (P.on) e.scrollIntoView({block:"center", behavior:"smooth"}); } } }
+function drawPlayer(){ drawReaderIcons(); const el = $("#player"); if (!P.id) { el.hidden = true; document.body.classList.remove("has-player"); return; }
+  el.hidden = false; document.body.classList.add("has-player"); const it = BYID[P.id];
+  el.innerHTML = `<div class="pl-bar"><i style="width:${Math.round(100*(P.i+1)/P.b.length)}%"></i></div>
+   <button class="pl-t" data-pl="open"><b>${esc(it.t)}</b><span>${esc(host(it.u))} · ${P.i+1}/${P.b.length}</span></button>
+   <button class="ic" data-pl="back" aria-label="Parágrafo anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6.5v11L3.5 12zM20 6.5v11L12.5 12z"/></svg></button>
+   <button class="ic big" data-pl="toggle" aria-label="${P.on?"Pausar":"Ouvir"}">${P.on?IC.pa:IC.pl}</button>
+   <button class="ic" data-pl="fwd" aria-label="Próximo parágrafo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6.5v11l7.5-5.5zM4 6.5v11L11.5 12z"/></svg></button>
+   <button class="rate" data-pl="rate">${P.rate}×</button>
+   <button class="ic" data-pl="x" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`; }
+document.addEventListener("click", ev => { const b = ev.target.closest("[data-pl]"); if (!b) return; const a = b.dataset.pl;
+  if (a==="toggle") P.on ? ttsPause() : ttsResume(); if (a==="back") ttsSkip(-1); if (a==="fwd") ttsSkip(1); if (a==="x") ttsStop();
+  if (a==="open") openReader(P.id);
+  if (a==="rate") { const R = [1,1.25,1.5,1.75,0.85]; P.rate = R[(R.indexOf(P.rate)+1)%R.length]; try { localStorage.setItem("lt-rate", P.rate); } catch(e){} if (P.on) { halt(); speakCur(); } drawPlayer(); }
+  if (a==="here" && rd) { const blk = ev.target.closest("[data-i]"); } });
 // ---------- início ----------
 window.appBack = () => { if (!$("#hnote").hidden) { $("#hnote").hidden = true; return true; } if (!$("#pop").hidden) { $("#pop").hidden = true; return true; } if (rd) { closeReader(); return true; } if (V.v!=="ler") { go({v:"ler"}); return true; } return false; };
 if (window.Android) { browserOK = true; document.documentElement.classList.add("android"); }

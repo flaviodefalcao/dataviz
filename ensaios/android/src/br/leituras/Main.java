@@ -1,8 +1,9 @@
 package br.leituras;
 import android.app.Activity; import android.os.Bundle; import android.webkit.*; import android.content.Intent; import android.net.Uri;
-import java.io.*; import java.net.*;
+import java.io.*; import java.net.*; import android.speech.tts.*; import java.util.Locale;
 public class Main extends Activity {
-  private WebView web;
+  private WebView web; private TextToSpeech tts; private boolean ttsReady = false;
+  private void js(final String code) { runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(code, null); } }); }
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b); requestWindowFeature(1);
     web = new WebView(this);
@@ -17,6 +18,12 @@ public class Main extends Activity {
         return false;
       }
     });
+    tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() { public void onInit(int st) { ttsReady = st == TextToSpeech.SUCCESS; } });
+    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+      public void onStart(String id) {}
+      public void onDone(String id) { if ("u".equals(id)) js("window.ttsDone && window.ttsDone()"); }
+      public void onError(String id) { js("window.ttsDone && window.ttsDone()"); }
+    });
     setContentView(web);
     web.loadUrl("file:///android_asset/index.html");
   }
@@ -25,7 +32,15 @@ public class Main extends Activity {
       public void onReceiveValue(String v) { if (!"true".equals(v)) Main.super.onBackPressed(); }
     });
   }
+  @Override protected void onDestroy() { if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
   public class Bridge {
+    @JavascriptInterface public void speak(String text, String lang, float rate) {
+      if (!ttsReady) { js("window.ttsDone && setTimeout(window.ttsDone, 800)"); return; }
+      tts.setLanguage("pt-BR".equals(lang) ? new Locale("pt", "BR") : Locale.US);
+      tts.setSpeechRate(rate);
+      tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "u");
+    }
+    @JavascriptInterface public void stopSpeak() { tts.stop(); }
     @JavascriptInterface public String fetch(String url) {
       try {
         String cur = url;
