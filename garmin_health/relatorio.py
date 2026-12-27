@@ -60,6 +60,34 @@ def tabela(cab, linhas):
     return f'<div class="rolagem"><table>{tr(cab, "th")}{"".join(tr(l, "td") for l in linhas)}</table></div>'
 
 
+def secao_exames(arquivo):
+    """Tabela de exames e nota cardiometabólica por coleta (dados em exames.json)."""
+    if not arquivo.exists():
+        return ""
+    e = json.loads(arquivo.read_text())
+    datas = [f"{d[8:]}/{d[5:7]}/{d[2:4]}" for d in e["datas"]]
+    notas = []
+    for i in range(len(datas)):
+        v = [nota_exame(m, i) for m in e["marcadores"] if m["faixa"] and m["valores"][i] is not None]
+        notas.append(f"{sum(v) / len(v):.0f} ({len(v)})" if v else None)
+    linhas = [["Nota cardiometabólica (nº de marcadores)", "0–100", *notas]]
+    linhas += [[f'{m["nome"]} ({m["un"]})', m["ref"], *m["valores"]] for m in e["marcadores"]]
+    return ('<h2>Exames de sangue</h2><p class="nota">A nota usa LDL, HDL, triglicérides, ApoB e HbA1c, '
+            "quando disponíveis. Não é um cálculo de risco médico. Laboratórios e referências diferem entre coletas.</p>"
+            + tabela(["Marcador", "Referência", *datas], linhas))
+
+
+def nota_exame(m, i):
+    xs, ys = m["faixa"]
+    x = m["valores"][i]
+    if x <= xs[0]:
+        return ys[0]
+    for (a, b), (ya, yb) in zip(zip(xs, xs[1:]), zip(ys, ys[1:])):
+        if x <= b:
+            return ya + (yb - ya) * (x - a) / (b - a)
+    return ys[-1]
+
+
 def main():
     r = json.loads(Path(sys.argv[1]).read_text())
     M = r["meses"]
@@ -95,6 +123,7 @@ def main():
     h.append("<h2>Score por mês (tabela)</h2>")
     h.append(tabela(["Mês", "Score", *ultimo["pilares"], "Dias"],
                     [[m["mes"], m["score"], *m["pilares"].values(), m["dias_com_relogio"]] for m in M]))
+    h.append(secao_exames(Path(sys.argv[1]).with_name("exames.json")))
     Path(sys.argv[2]).write_text("".join(h))
 
 
