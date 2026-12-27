@@ -9,6 +9,7 @@ export GARMIN_PERSONAL_API_KEY=...                     # nunca no repositório
 python -m garmin_health.extrair --dias 730 --saida ~/garmin-dados
 python -m garmin_health.analisar ~/garmin-dados
 python -m garmin_health.relatorio ~/garmin-dados/resultado.json ~/garmin-dados/score.html
+python -m garmin_health.painel ~/garmin-dados ~/garmin-dados/painel.html  # pede perfil.json e exames.json
 ```
 
 Dados de saúde ficam fora do repositório. O score é uma heurística pessoal, não um
